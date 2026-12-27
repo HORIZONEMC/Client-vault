@@ -4,7 +4,7 @@ const CONFIG = {
   endpoint: 'https://sgp.cloud.appwrite.io/v1',
   projectId: '6b316bf9001ec84a1de1',
   bucketId: '6b316d160025865635b7',
-  databaseId: 'clientvault-db',
+  databaseId: '6b316fd00027c360ca18',
   tableId: 'clients',
   adminTeamId: '6b317641000487ec7d38'
 };
