@@ -1,0 +1,7 @@
+name = "clientvault-upload"
+main = "worker.js"
+compatibility_date = "2026-12-28"
+
+[[r2_buckets]]
+binding = "CLIENTS_BUCKET"
+bucket_name = "clientvault-files"
