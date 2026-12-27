@@ -1,11 +1,11 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {getFirestore,collection,onSnapshot,addDoc} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {getStorage,ref,uploadBytesResumable,getDownloadURL} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js';
+import {uploadApiUrl} from './worker-config.js';
 import {firebaseConfig,adminUid} from './firebase-config.js';
 const $=id=>document.getElementById(id);
 const platforms=['Windows','Android','iOS','macOS','Linux','Universal'];
-let clients=[],user=null,auth,db,storage;
+let clients=[],user=null,auth,db;
 const configured=Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 function render(){
  const q=$('search').value.toLowerCase(),platform=$('platform').value,v=$('version').value.trim();
@@ -22,10 +22,10 @@ $('auth').onsubmit=async e=>{e.preventDefault();if(!ready())return;try{await sig
 $('register').onclick=async()=>{if(!ready()||!$('auth').reportValidity())return;try{await createUserWithEmailAndPassword(auth,$('email').value,$('password').value);$('login').close();}catch(e){status(e.message);}};
 $('google').onclick=async()=>{if(!ready())return;try{await signInWithPopup(auth,new GoogleAuthProvider());$('login').close();}catch(e){status(e.message);}};
 if(configured){
- const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);storage=getStorage(app);
+ const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,u=>{user=u;$('account').textContent=u?'Logout':'Login';$('admin').classList.toggle('hidden',!u||u.uid!==adminUid);});
  onSnapshot(collection(db,'clients'),s=>{clients=s.docs.map(d=>({...d.data(),id:d.id}));render();},e=>console.error('Firestore read failed:',e));
  const form=document.createElement('form');form.innerHTML='<input name="name" placeholder="Client name" required><input name="version" placeholder="Minecraft version" required><select name="platform" required>'+platforms.map(p=>'<option value="'+p+'">'+p+'</option>').join('')+'</select><input name="description" placeholder="Description" required><input name="file" type="file" required><button>Upload & publish</button><p id="uploadStatus" role="status"></p>';$('admin').append(form);
- form.onsubmit=async e=>{e.preventDefault();if(!user||user.uid!==adminUid)return;const f=new FormData(form),file=f.get('file'),msg=$('uploadStatus'),btn=form.querySelector('button');if(!file||!file.size){msg.textContent='Please choose a file first.';return;}btn.disabled=true;msg.textContent='Starting upload…';
- try{const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path='clients/'+crypto.randomUUID()+'/'+safeName;const task=uploadBytesResumable(ref(storage,path),file,{contentType:file.type||'application/octet-stream'});await new Promise((resolve,reject)=>task.on('state_changed',s=>{msg.textContent='Uploading '+Math.round(100*s.bytesTransferred/s.totalBytes)+'%';},reject,resolve));const url=await getDownloadURL(task.snapshot.ref);await addDoc(collection(db,'clients'),{name:f.get('name').trim(),version:f.get('version').trim(),platform:f.get('platform'),description:f.get('description').trim(),url,path,fileName:file.name,createdAt:new Date().toISOString()});msg.textContent='Uploaded and published successfully.';form.reset();}catch(e){console.error(e);const code=e.code||'';msg.textContent=code==='storage/unauthorized'?'Upload blocked: publish the updated Storage rules in Firebase Console.':code==='storage/bucket-not-found'?'Storage bucket not found: enable Firebase Storage and check firebase-config.js bucket.':code==='storage/unknown'?'Storage error: check that Firebase Storage is initialized and the project has the required plan.':(e.message||'Upload failed. Check Firebase Storage setup and rules.');}finally{btn.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();if(!user||user.uid!==adminUid)return;const f=new FormData(form),file=f.get('file'),msg=$('uploadStatus'),btn=form.querySelector('button');if(!file||!file.size){msg.textContent='Please choose a file first.';return;}if(file.size>50*1024*1024){msg.textContent='File is larger than the 50 MB limit.';return;}if(!uploadApiUrl||uploadApiUrl.includes('YOUR-WORKER')){msg.textContent='Setup required: add your deployed Cloudflare Worker URL in worker-config.js.';return;}btn.disabled=true;msg.textContent='Uploading…';
+ try{const token=await user.getIdToken();const params=new URLSearchParams({name:file.name});const response=await fetch(uploadApiUrl.replace(/\\/$/, '')+'/upload?'+params.toString(),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type||'application/octet-stream'},body:file});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Upload failed ('+response.status+').');await addDoc(collection(db,'clients'),{name:f.get('name').trim(),version:f.get('version').trim(),platform:f.get('platform'),description:f.get('description').trim(),url:result.url,path:result.key,fileName:file.name,size:file.size,createdAt:new Date().toISOString()});msg.textContent='Uploaded and published successfully.';form.reset();}catch(e){console.error(e);msg.textContent=e.message||'Upload failed. Check Worker setup and R2 bucket binding.';}finally{btn.disabled=false;}};
 }
