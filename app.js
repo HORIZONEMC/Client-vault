@@ -9,10 +9,10 @@ let clients=[],user=null,auth,db;
 const configured=Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 function render(){
  const q=$('search').value.toLowerCase(),platform=$('platform').value,v=$('version').value.trim();
- const list=clients.filter(c=>String(c.name||'').toLowerCase().includes(q)&&(!platform||c.platform===platform)&&(!v||String(c.version||'').includes(v)));
+ const list=clients.filter(c=>String(c.name||'').toLowerCase().includes(q)&&(!platform||(Array.isArray(c.platforms)?c.platforms.includes(platform):c.platform===platform))&&(!v||String(c.version||'').includes(v)));
  $('cards').replaceChildren();
  if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='No clients found yet.';$('cards').append(e);return;}
- for(const c of list){const card=document.createElement('article');card.className='card';const h=document.createElement('h3');h.textContent=c.name||'Unnamed client';const p=document.createElement('p');p.textContent=(c.platform||'Unknown platform')+' · '+(c.version||'Version not set')+' — '+(c.description||'');const b=document.createElement('button');b.textContent='Download';b.onclick=()=>{const a=document.createElement('a');a.href=c.url;a.target='_blank';a.rel='noopener';a.click();};card.append(h,p,b);$('cards').append(card);}
+ for(const c of list){const card=document.createElement('article');card.className='card';const h=document.createElement('h3');h.textContent=c.name||'Unnamed client';const p=document.createElement('p');p.textContent=((Array.isArray(c.platforms)?c.platforms.join(', '):c.platform)||'Unknown platform')+' · '+(c.version||'Version not set')+' — '+(c.description||'');const b=document.createElement('button');b.textContent='Download';b.onclick=()=>{const a=document.createElement('a');a.href=c.url;a.target='_blank';a.rel='noopener';a.click();};card.append(h,p,b);$('cards').append(card);}
 }
 ['search','platform','version'].forEach(id=>$(id).addEventListener('input',render));render();
 $('account').onclick=async()=>{if(user){await signOut(auth);return;}$('login').showModal();};$('close').onclick=()=>$('login').close();
