@@ -67,8 +67,8 @@ async function loadClients() {
     clients = result.rows || [];
     render();
   } catch (error) {
-    console.error(error);
-    $('cards').textContent = 'Could not load clients. Check Appwrite table Read permissions and column IDs.';
+    console.error('Appwrite listRows failed:', error);
+    $('cards').textContent = 'Could not load clients: ' + (error?.message || 'Unknown Appwrite error') + ' (Code: ' + (error?.code || 'n/a') + '). Check the Database ID, Table ID, and table Read permission.';
   }
 }
 async function refreshAccount() {
