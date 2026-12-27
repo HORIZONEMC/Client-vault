@@ -1,9 +1,9 @@
 # ClientVault setup
-1. Create a Firebase project and register a web app. Copy its public web config into firebase-config.js.
-2. Enable Email/Password and Google in Authentication > Sign-in method. Add your hosting domain to authorized domains.
-3. Create Firestore. Deploy firestore.rules with your own Firebase Auth UID substituted for REPLACE_ADMIN_UID.
-4. Create Cloud Storage (requires Blaze billing plan; charges may apply). Deploy storage.rules with the same UID. Do not use public write rules.
-5. Register your own account, copy its UID from Authentication > Users into adminUid and both rules files. The UI check is not the access control; rules enforce writes.
-6. Host the static files on Firebase Hosting or GitHub Pages. For GitHub Pages use the repository's main branch root and add the domain to Firebase authorized domains.
-7. Discord and phone login are not implemented yet. Phone SMS may incur charges. Discord requires a server-side OAuth integration; do not put secrets in the frontend.
-8. Upload only files you have permission to distribute. Download URLs are shareable; this version is not a private file delivery system.
+1. Firebase Authentication: enable Email/Password and Google; add your GitHub Pages domain to Authorized domains.
+2. Create Firestore and deploy the repository's firestore.rules in Firebase Console > Firestore Database > Rules.
+3. Create Firebase Storage. Storage may require the Blaze plan and charges may apply; do not upgrade unless a trusted adult/account owner has reviewed billing.
+4. Deploy the repository's storage.rules in Firebase Console > Storage > Rules. Both rules files now contain the configured admin UID. Publish the rules after checking that UID belongs to your admin account.
+5. The matching UID is also configured in firebase-config.js. The admin dashboard appears only for that signed-in account.
+6. Platform choices: Windows, Android, iOS, macOS, Linux, and Universal. These are labels for the uploaded file; choose only platforms the file actually supports.
+7. Host on GitHub Pages. Add the Pages domain to Firebase Authentication's Authorized domains.
+8. Discord and phone login are not implemented. Upload only files you have permission to distribute. Download URLs are shareable, not private delivery links.
