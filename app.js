@@ -188,7 +188,12 @@ $('register').onclick = async () => {
     status(isAdmin ? 'Admin signed in.' : 'Account created. Admin publishing is restricted.');
   } catch (error) { status(error.message || 'Registration failed.'); }
 };
-$('google').classList.add('hidden');
 ['search','platform','version'].forEach(id => $(id).addEventListener('input', render));
+try {
+  await client.ping();
+  console.info('Appwrite connection successful.');
+} catch (error) {
+  console.error('Appwrite connection failed:', error);
+}
 await refreshAccount();
 await loadClients();
